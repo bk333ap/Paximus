@@ -128,7 +128,7 @@ Then list any region ownership changes in this exact JSON format at the end:
 Keep it responsive to the players' choices. Do not invent random chaos."""
 
         # Call Gemini (using generateContent)
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={api_key}"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key={api_key}"
         async with httpx.AsyncClient() as client:
             resp = await client.post(url, json={
                 "contents": [{"parts": [{"text": prompt}]}],
