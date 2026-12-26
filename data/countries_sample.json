@@ -1,0 +1,14 @@
+{
+  "countries": [
+    {"name": "United States", "iso": "USA", "capital": "Washington D.C.", "population": "340M", "gdp": "$28T"},
+    {"name": "China", "iso": "CHN", "capital": "Beijing", "population": "1.4B", "gdp": "$18T"},
+    {"name": "Russia", "iso": "RUS", "capital": "Moscow", "population": "144M", "gdp": "$2T"},
+    {"name": "Germany", "iso": "DEU", "capital": "Berlin", "population": "84M", "gdp": "$4.5T"},
+    {"name": "France", "iso": "FRA", "capital": "Paris", "population": "68M", "gdp": "$3T"},
+    {"name": "United Kingdom", "iso": "GBR", "capital": "London", "population": "67M", "gdp": "$3.3T"},
+    {"name": "Japan", "iso": "JPN", "capital": "Tokyo", "population": "125M", "gdp": "$4.2T"},
+    {"name": "India", "iso": "IND", "capital": "New Delhi", "population": "1.4B", "gdp": "$3.7T"},
+    {"name": "Brazil", "iso": "BRA", "capital": "Brasília", "population": "216M", "gdp": "$2.2T"},
+    {"name": "Turkey", "iso": "TUR", "capital": "Ankara", "population": "85M", "gdp": "$1.1T"}
+  ]
+}

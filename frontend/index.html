@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Pax-like Prototype</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #0a0a0a; color: #eee; }
+    #map { height: 65vh; }
+    #ui { padding: 1rem; background: #111; }
+    button { padding: 0.5rem 1rem; margin: 0.25rem; background: #333; color: white; border: none; border-radius: 4px; cursor: pointer; }
+    button:hover { background: #555; }
+    button.primary { background: #0066cc; }
+    .info-panel { background: #1a1a1a; padding: 1rem; margin-top: 1rem; border-radius: 8px; border: 1px solid #333; }
+    #events { margin-top: 1rem; max-height: 200px; overflow-y: auto; }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <div id="ui">
+    <h2>Pax-like — Shared Turn-Based Game</h2>
+    <div id="status">Loading...</div>
+    <div id="controls"></div>
+    <div id="info" class="info-panel" style="display:none;"></div>
+    <div id="events"></div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const map = L.map('map').setView([20, 0], 2);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      attribution: '© OpenStreetMap © CARTO'
+    }).addTo(map);
+
+    let playerId = localStorage.getItem('playerId') || 'player_' + Math.random().toString(36).slice(2, 8);
+    localStorage.setItem('playerId', playerId);
+
+    let geoLayer = null;
+    let selectedCountry = null;
+
+    // Load countries GeoJSON
+    fetch('/data/countries.geojson')
+      .then(r => r.json())
+      .then(data => {
+        geoLayer = L.geoJSON(data, {
+          style: {
+            color: '#666',
+            weight: 1,
+            fillColor: '#333',
+            fillOpacity: 0.6
+          },
+          onEachFeature: (feature, layer) => {
+            const name = feature.properties.name;
+            layer.on('click', () => selectCountry(name, feature.properties));
+            layer.bindTooltip(name);
+          }
+        }).addTo(map);
+      })
+      .catch(err => console.error('Failed to load GeoJSON', err));
+
+    function selectCountry(name, props) {
+      selectedCountry = name;
+      document.getElementById('info').style.display = 'block';
+      document.getElementById('info').innerHTML = `
+        <h3>${name}</h3>
+        <p><strong>ISO:</strong> ${props['ISO3166-1-Alpha-3'] || 'N/A'}</p>
+        <p>Click Confirm to claim this country (if available).</p>
+        <button class="primary" onclick="claimCountry('${name}')">Confirm Claim</button>
+      `;
+    }
+
+    async function claimCountry(country) {
+      const res = await fetch('/api/claim', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ player_id: playerId, country })
+      });
+      const data = await res.json();
+      if (data.success) {
+        alert(`Claimed ${country}!`);
+        loadState();
+      } else {
+        alert('Could not claim: ' + (data.detail || 'unknown error'));
+      }
+    }
+
+    async function loadState() {
+      const res = await fetch('/api/state');
+      const state = await res.json();
+      document.getElementById('status').innerHTML = `
+        <strong>Status:</strong> ${state.status}<br>
+        <strong>Date:</strong> ${state.date}<br>
+        <strong>Your ID:</strong> ${playerId}<br>
+        <strong>Players:</strong> ${JSON.stringify(state.players)}<br>
+        <strong>Current turn:</strong> ${state.current_turn || 'setup'}
+      `;
+
+      // Color claimed countries
+      if (geoLayer) {
+        geoLayer.eachLayer(layer => {
+          const name = layer.feature.properties.name;
+          if (state.claimed.includes(name)) {
+            layer.setStyle({ fillColor: '#cc3333', fillOpacity: 0.8 });
+          }
+        });
+      }
+
+      // Simple controls based on state
+      const controls = document.getElementById('controls');
+      if (state.status === 'playing' && state.current_turn === playerId) {
+        controls.innerHTML = `
+          <textarea id="actions" rows="3" style="width:100%;" placeholder="Write your actions..."></textarea><br>
+          <button class="primary" onclick="submitActions()">Submit Actions & End Turn</button>
+        `;
+      } else if (state.current_turn === 'jump') {
+        controls.innerHTML = `<button class="primary" onclick="jump()">Jump Forward</button>`;
+      } else {
+        controls.innerHTML = '';
+      }
+
+      // Show recent history
+      const eventsDiv = document.getElementById('events');
+      eventsDiv.innerHTML = '<h3>Recent Events</h3>' + 
+        (state.history || []).map(h => `<p><strong>${h.date}:</strong> ${h.narrative}</p>`).join('');
+    }
+
+    async function submitActions() {
+      const text = document.getElementById('actions').value;
+      const actions = text.split('\n').filter(a => a.trim());
+      await fetch('/api/action', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ player_id: playerId, actions })
+      });
+      await fetch('/api/end_turn?player_id=' + playerId, { method: 'POST' });
+      loadState();
+    }
+
+    async function jump() {
+      const res = await fetch('/api/jump', { method: 'POST' });
+      const data = await res.json();
+      alert(data.narrative || 'Jump complete');
+      loadState();
+    }
+
+    loadState();
+    setInterval(loadState, 4000);
+  </script>
+</body>
+</html>
