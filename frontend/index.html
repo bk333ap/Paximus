@@ -105,15 +105,23 @@
         });
       }
 
-      // Simple controls based on state
+      // Simple controls based on state — only recreate if needed
       const controls = document.getElementById('controls');
-      if (state.status === 'playing' && state.current_turn === playerId) {
-        controls.innerHTML = `
-          <textarea id="actions" rows="3" style="width:100%;" placeholder="Write your actions..."></textarea><br>
-          <button class="primary" onclick="submitActions()">Submit Actions & End Turn</button>
-        `;
-      } else if (state.current_turn === 'jump') {
-        controls.innerHTML = `<button class="primary" onclick="jump()">Jump Forward</button>`;
+      const isMyTurn = state.status === 'playing' && state.current_turn === playerId;
+      const isJumpReady = state.current_turn === 'jump';
+
+      if (isMyTurn) {
+        // Only create the textarea if it doesn't already exist
+        if (!document.getElementById('actions')) {
+          controls.innerHTML = `
+            <textarea id="actions" rows="4" style="width:100%;" placeholder="Write your actions (one per line)..."></textarea><br>
+            <button class="primary" onclick="submitActions()">Submit Actions & End Turn</button>
+          `;
+        }
+      } else if (isJumpReady) {
+        if (!document.getElementById('jump-btn')) {
+          controls.innerHTML = `<button id="jump-btn" class="primary" onclick="jump()">Jump Forward</button>`;
+        }
       } else {
         controls.innerHTML = '';
       }
